@@ -256,7 +256,7 @@ body.o_aichat_resizing { user-select: none; }
     cursor: pointer;
     transition: background-color .12s linear, transform .12s ease;
 
-    .fa { font-size: .85rem; line-height: 1; }
+    .oi { font-size: .85rem; line-height: 1; }
     &:hover         { background: var(--aic-head-hover); transform: scale(1.06); }
     &:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
     &.is-on         { background: var(--aic-head-hover); }
@@ -294,7 +294,7 @@ body.o_aichat_resizing { user-select: none; }
         cursor: pointer;
         transition: background-color .12s linear;
 
-        .fa { width: 14px; text-align: center; color: var(--aic-ink-2); }
+        .oi { width: 14px; text-align: center; color: var(--aic-ink-2); }
         &:hover         { background: var(--aic-bg-2); }
         &:focus-visible { outline: 2px solid var(--aic-accent); outline-offset: -2px; }
     }
@@ -360,7 +360,7 @@ body.o_aichat_resizing { user-select: none; }
     background: linear-gradient(135deg, var(--aic-fill), var(--aic-fill-2));
     color: var(--aic-fill-ink);
     box-shadow: 0 2px 5px rgba(113,75,103,.3);
-    .fa { font-size: .78em; line-height: 1; }
+    .oi { font-size: .78em; line-height: 1; }
 }
 .o_aichat_bubble { min-width: 0; }
 .o_aichat_row.is-error .o_aichat_prose { color: var(--aic-err); }
@@ -589,7 +589,7 @@ body.o_aichat_resizing { user-select: none; }
     cursor: pointer;
     transition: transform .15s ease, box-shadow .15s ease, filter .12s linear, opacity .12s linear;
 
-    .fa { font-size: .95rem; }
+    .oi { font-size: .95rem; }
     &__key  { font-family: var(--aic-mono); font-size: .9rem; line-height: 1; }
     &__spin {
         width: 14px; height: 14px; border-radius: 50%;
@@ -628,7 +628,7 @@ body.o_aichat_resizing { user-select: none; }
         border-bottom: 1px solid var(--aic-line);
         color: var(--aic-ink-3);
         background: var(--aic-surface);
-        .fa { font-size: .8rem; }
+        .oi { font-size: .8rem; }
     }
     &__search {
         flex: 1 1 auto;
@@ -677,7 +677,7 @@ body.o_aichat_resizing { user-select: none; }
         display: flex; align-items: center; gap: 1px;
         opacity: 0; transition: opacity .12s linear;
         .o_aichat_btn { width: 26px; height: 26px; color: var(--aic-ink-2);
-            .fa { font-size: .76rem; }
+            .oi { font-size: .76rem; }
             &:hover { background: var(--aic-line); color: var(--aic-ink); }
         }
     }
@@ -724,7 +724,7 @@ body.o_aichat_resizing { user-select: none; }
     opacity: 0;
     cursor: pointer;
     transition: opacity .12s linear, background-color .12s linear, color .12s linear;
-    .fa { font-size: .7rem; }
+    .oi { font-size: .7rem; }
 
     .o_aichat_row:hover & { opacity: .9; }
     &:hover         { background: var(--aic-line); color: var(--aic-ink); opacity: 1; }
@@ -743,4 +743,19 @@ body.o_aichat_resizing { user-select: none; }
     .o_aichat_panel, .o_aichat_row, .o_aichat_settings { animation: none; }
     .o_aichat_wait i, .o_aichat_send__spin { animation: none; }
     .o_aichat_trigger:hover .o_aichat_wand { animation: none; }
+}
+
+.o_aichat_proposal {
+    padding: 12px;
+    color: var(--aic-ink);
+    background: var(--aic-surface);
+    border: 1px solid var(--aic-accent);
+    border-radius: 12px;
+    pre {
+        max-height: 180px;
+        margin: 8px 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: inherit;
+    }
 }

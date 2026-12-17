@@ -1,0 +1,149 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from odoo import fields
+from odoo.exceptions import AccessError, UserError
+from odoo.tests.common import TransactionCase, new_test_user
+
+from ..models.provider import Provider
+from ..models.render import render
+
+
+class TestChat(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.user = new_test_user(cls.env, login='assistant_user', groups='base.group_user,base.group_partner_manager')
+        cls.other = new_test_user(cls.env, login='assistant_other')
+        cls.session = cls.env['ai.chat.session'].with_user(cls.user).create({})
+        cls.agent = cls.env['ai.chatbot.agent'].with_user(cls.user)
+        cls.actions = cls.env['ai.pending.action'].with_user(cls.user)
+        cls.params = cls.env['ir.config_parameter']
+        cls.params.set_str('odoo_ai_chatbot.ai_model', 'mock')
+        cls.params.set_bool('odoo_ai_chatbot.ai_allow_changes', False)
+
+    def test_chat(self):
+        with patch.object(Provider, 'complete', side_effect=[
+            ('', [('a', 'count_odoo_records', {'model_name': 'res.partner'})]),
+            ('**Hello**', []),
+        ]) as mock:
+            result = self.agent.process_message(self.session.id, 'Contacts?')
+            self.assertIn('Hello', result['response'])
+            self.assertIn('count', mock.call_args.args[1][-1]['content'])
+        self.assertEqual(self.session.get_sessions()[0]['message_count'], 2)
+        self.assertNotIn('create_odoo_record', self.agent._tools(self.session))
+        self.assertFalse(self.session.with_user(self.other).search([]))
+        self.assertFalse(self.env['ai.chat.message'].with_user(self.other).search([]))
+        with self.assertRaises(AccessError):
+            self.agent.with_user(self.other).process_message(self.session.id, 'private')
+        with self.assertRaises(AccessError):
+            self.agent.with_user(self.env.ref('base.public_user')).process_message(False, 'private')
+
+    def test_create_requires_button(self):
+        self.params.set_bool('odoo_ai_chatbot.ai_allow_changes', True)
+        args = {'model_name': 'res.partner', 'values': {'name': 'Only after the button'}}
+        with patch.object(Provider, 'complete', return_value=('', [('a', 'create_odoo_record', args)])):
+            result = self.agent.process_message(self.session.id, 'Create a contact')
+        action = result['pending'][0]['id']
+        self.assertNotIn('confirm_pending_action', self.agent._tools(self.session))
+        domain = [('name', '=', args['values']['name'])]
+        self.assertFalse(self.env['res.partner'].search(domain))
+        with self.assertRaises(AccessError):
+            self.actions.with_user(self.other).decide(self.session.id, action, True)
+        with self.assertRaises(AccessError):
+            self.actions.browse(action).write({'arguments': {}})
+        self.actions.decide(self.session.id, action, True)
+        self.assertEqual(self.env['res.partner'].search_count(domain), 1)
+        with self.assertRaises(UserError):
+            self.actions.decide(self.session.id, action, True)
+
+    def test_decline_expiry_and_readonly(self):
+        self.params.set_bool('odoo_ai_chatbot.ai_allow_changes', True)
+        partner = self.env['res.partner'].create({'name': 'Original'})
+        for mode in ('decline', 'expired', 'readonly', 'approved'):
+            self.agent._tools(self.session)['update_odoo_records'](
+                'res.partner', [('id', '=', partner.id)], {'name': 'Changed'})
+            action = self.session._pending_payload()[0]['id']
+            if mode == 'expired':
+                with patch.object(fields.Datetime, 'now', return_value=fields.Datetime.now() + timedelta(minutes=11)):
+                    self.actions.decide(self.session.id, action, True)
+                self.assertEqual(self.actions.browse(action).state, 'expired')
+            elif mode == 'readonly':
+                self.params.set_bool('odoo_ai_chatbot.ai_allow_changes', False)
+                with self.assertRaises(AccessError):
+                    self.actions.decide(self.session.id, action, True)
+                self.params.set_bool('odoo_ai_chatbot.ai_allow_changes', True)
+            else:
+                self.actions.decide(self.session.id, action, mode == 'approved')
+            self.assertEqual(partner.name, 'Changed' if mode == 'approved' else 'Original')
+
+    def test_html(self):
+        text = render('<img src="https://invalid.org/a"> **OK** [CSV](/web/content/2?download=true)')
+        self.assertNotIn('<img', text)
+        self.assertIn('<strong>OK</strong>', text)
+        self.assertIn('href="/web/content/2?download=true"', text)
+
+    def test_settings_and_provider_protocols(self):
+        settings = self.env['res.config.settings'].create({
+            'ai_provider': 'openai', 'ai_api_key': 'fake', 'ai_model': 'mock',
+            'ai_system_prompt': 'Test instructions', 'ai_allow_changes': False,
+        })
+        settings.set_values()
+        self.assertEqual(self.params.get_str('odoo_ai_chatbot.ai_system_prompt'), 'Test instructions')
+        self.assertEqual(self.env['res.config.settings'].default_get(['ai_model'])['ai_model'], 'mock')
+        for kind in ('openai', 'openai_compatible', 'anthropic', 'ollama'):
+            with self.subTest(provider=kind):
+                self.params.set_str('odoo_ai_chatbot.ai_provider', kind)
+                self.params.set_str('odoo_ai_chatbot.ai_base_url', 'http://localhost:1234/v1')
+                args = {'model_name': 'res.partner'}
+                call = {'id': 'tool1', 'function': {'name': 'count_odoo_records',
+                                                  'arguments': '{"model_name": "res.partner"}'}}
+                response = {'message': {'role': 'assistant', 'tool_calls': [call]}}
+                if kind == 'anthropic':
+                    response = {'content': [{'type': 'tool_use', 'id': 'tool1',
+                                             'name': 'count_odoo_records', 'input': args}]}
+                elif kind == 'ollama':
+                    call['function']['arguments'] = args
+                else:
+                    response = {'choices': [response]}
+                history = [{'role': 'user', 'content': 'Count contacts'}]
+                provider = Provider(self.env)
+                with patch.object(Provider, '_post', return_value=response) as post:
+                    _reply, calls = provider.complete('test', history, [])
+                self.assertEqual(calls, [('tool1', 'count_odoo_records', args)])
+                if kind in ('openai', 'anthropic'):
+                    self.assertNotIn('localhost', post.call_args.args[0])
+                provider.results(history, [('tool1', 'count_odoo_records', '2')])
+                self.assertEqual(len(history), 3)
+
+    def test_activity_and_export(self):
+        self.params.set_bool('odoo_ai_chatbot.ai_allow_changes', True)
+        partner = self.user.partner_id
+        tools = self.agent._tools(self.session)
+        if 'schedule_activity' in tools:
+            tools['schedule_activity']('res.partner', partner.id, 'Call back')
+            self.actions.decide(self.session.id, self.session._pending_payload()[0]['id'], True)
+            self.assertTrue(self.env['mail.activity'].search([
+                ('res_id', '=', partner.id), ('res_model', '=', 'res.partner'),
+                ('user_id', '=', self.user.id), ('summary', '=', 'Call back'),
+            ]))
+        result = tools['export_odoo_records']('res.partner', [('id', '=', partner.id)], ['name'])
+        self.assertIn('download_url', result)
+        self.assertIn('display_name', tools['read_odoo_records']('res.partner', [('id', '=', partner.id)]))
+
+    def test_pdf_only_for_accessible_reports(self):
+        report = self.env['ir.actions.report'].create({
+            'name': 'Partner PDF', 'report_name': 'odoo_ai_chatbot.test_partner_report',
+            'model': 'res.partner', 'report_type': 'qweb-pdf',
+            'binding_model_id': self.env['ir.model']._get('res.partner').id,
+        })
+        render_report = self.agent._tools(self.session)['render_report']
+        partner = self.user.partner_id
+        with patch.object(type(report), '_render_qweb_pdf', return_value=(b'%PDF-test', 'pdf')) as pdf:
+            result = render_report('res.partner', partner.id, report.report_name)
+            self.assertIn('download_url', result)
+            pdf.assert_called_once_with(report.id, [partner.id])
+            report.group_ids = self.env.ref('base.group_system')
+            result = render_report('res.partner', partner.id, report.report_name)
+            self.assertNotIn('download_url', result)
+            self.assertEqual(pdf.call_count, 1)
