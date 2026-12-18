@@ -17,7 +17,6 @@
     -->
     <t t-name="odoo_ai_chatbot.SystrayItem">
         <div class="o_systray_ai_chatbot_item">
-            <!-- Systray entry: a magic wand that spins on hover (the classic identity). -->
             <button class="o_aichat_trigger"
                     t-att-class="this.state.isOpen ? 'is-open' : ''"
                     t-on-click="this.toggleChat"

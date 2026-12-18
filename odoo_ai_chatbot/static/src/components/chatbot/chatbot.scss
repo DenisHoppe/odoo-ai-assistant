@@ -127,28 +127,37 @@
     --aic-sans: var(--aic-mono);
 }
 
-// ---- systray trigger: a magic wand that spins on hover -----------------------
+// ---- systray trigger --------------------------------------------------------
 .o_systray_ai_chatbot_item {
     display: flex;
     align-items: center;
 
     .o_aichat_trigger {
         display: flex; align-items: center; justify-content: center;
-        width: 32px; height: 32px;
-        padding: 0; border: 0; border-radius: 6px;
-        background: transparent;
-        color: inherit;                 // correct on Odoo's light AND dark chrome
-        opacity: .85;
+        width: 36px; height: 34px;
+        padding: 0;
+        border: 1px solid #aa91be;
+        border-radius: 7px;
+        background-color: #f7f0ff;
+        color: #42265a;
         cursor: pointer;
-        transition: opacity .12s linear, background-color .12s linear;
+        transition: background-color .12s linear;
 
-        &:hover         { opacity: 1; background: rgba(127,127,127,.16); }
-        &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; opacity: 1; }
-        &:active        { background: rgba(127,127,127,.26); }
-        &.is-open       { opacity: 1; background: rgba(127,127,127,.22); }
+        &:hover,
+        &:active { background-color: #eadcf7; }
+
+        &:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -4px;
+        }
+
+        &.is-open {
+            border-color: #d3bee7;
+            background-color: #4b2d62;
+            color: #fff;
+        }
     }
-    .o_aichat_wand { font-size: 16px; line-height: 1; }
-    .o_aichat_trigger:hover .o_aichat_wand { animation: aicSpin 1.6s linear infinite; }
+    .o_aichat_wand { font-size: 20px; line-height: 1; }
 }
 
 // ---- the panel ---------------------------------------------------------------
@@ -743,7 +752,6 @@ body.o_aichat_resizing { user-select: none; }
 @media (prefers-reduced-motion: reduce) {
     .o_aichat_panel, .o_aichat_row, .o_aichat_settings { animation: none; }
     .o_aichat_wait i, .o_aichat_send__spin { animation: none; }
-    .o_aichat_trigger:hover .o_aichat_wand { animation: none; }
 }
 
 .o_aichat_proposal {
