@@ -940,3 +940,108 @@ msgstr "Umschalt+Eingabe für eine neue Zeile."
 #: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.js:0
 msgid "Ctrl/⌘+Enter to send."
 msgstr "Strg/⌘+Eingabe zum Senden."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.js:0
+msgid "Attach up to three files per message."
+msgstr "Hängen Sie bis zu drei Dateien pro Nachricht an."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid "Invalid attachment. Please select the file again."
+msgstr "Ungültiger Anhang. Bitte wählen Sie die Datei erneut aus."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.js:0
+msgid "Supported formats are PDF, DOCX, XLSX, CSV, TXT and MD."
+msgstr "Unterstützte Formate sind PDF, DOCX, XLSX, CSV, TXT und MD."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.js:0
+msgid "Each file must be at most 8 MB, with 12 MB total per message."
+msgstr "Maximal 8 MB pro Datei und insgesamt 12 MB pro Nachricht."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid "Reading %s took too long. Try a smaller document."
+msgstr ""
+"Das Lesen von %s dauerte zu lange. Versuchen Sie es mit einem kleineren "
+"Dokument."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid ""
+"%s contains no readable text. For scanned PDFs, upload a version with OCR "
+"text."
+msgstr ""
+"%s enthält keinen lesbaren Text. Laden Sie bei gescannten PDFs eine Version "
+"mit OCR-Text hoch."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid "%s has too much content. Upload an excerpt."
+msgstr "%s enthält zu viel Text. Laden Sie einen Auszug hoch."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid ""
+"Could not read %s. Check its format and remove any password protection."
+msgstr ""
+"%s konnte nicht gelesen werden. Prüfen Sie das Format und entfernen Sie "
+"einen etwaigen Passwortschutz."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid ""
+"The attachments contain too much text together. Upload a shorter selection."
+msgstr ""
+"Die Anhänge enthalten insgesamt zu viel Text. Laden Sie eine kürzere Auswahl"
+" hoch."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/models/ai_agent.py:0
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.js:0
+msgid "Summarize the attached documents."
+msgstr "Fasse die angehängten Dokumente zusammen."
+
+#. module: odoo_ai_chatbot
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.js:0
+msgid "Could not read the file. Please select it again."
+msgstr ""
+"Die Datei konnte nicht gelesen werden. Bitte wählen Sie sie erneut aus."
+
+#. module: odoo_ai_chatbot
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.xml:0
+msgid "Remove file"
+msgstr "Datei entfernen"
+
+#. module: odoo_ai_chatbot
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.xml:0
+msgid "Sending shares the extracted text with your AI provider."
+msgstr "Beim Senden erhält Ihr KI-Anbieter den ausgelesenen Text."
+
+#. module: odoo_ai_chatbot
+#. odoo-javascript
+#: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.xml:0
+msgid "Attach documents"
+msgstr "Dokumente anhängen"

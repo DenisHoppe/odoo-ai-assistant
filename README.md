@@ -4,10 +4,12 @@ The `20.0` branch contains the standalone `odoo_ai_chatbot` add-on. The original
 
 Open the wand in the top navigation to ask about contacts, records or totals. The assistant uses Odoo's ORM with the current user's permissions. It can read chatter and activities with `mail`, check availability with `stock`, and work with other installed business apps. It can also generate CSV files and PDFs for available reports.
 
+Use the paperclip to attach PDFs with selectable text, Word documents (.docx), Excel workbooks (.xlsx), CSV, UTF-8 text or Markdown. Attach up to three files per message, with 8 MB per file and 12 MB combined. Ask a question with the upload or send the files to request a summary. Scanned PDFs require an OCR text layer. Large documents may need to be split into excerpts.
+
 ## Install
 
 1. Place `odoo_ai_chatbot` in a directory listed in the Odoo 20 Community add-ons path. Keep the technical folder name. The Odoo dependencies are `base` and `web`.
-2. Update the Apps list in developer mode and install **AI Assistant**. The module uses the Python package `requests` already included in standard Odoo. Amazon Bedrock additionally needs `boto3` with Converse support.
+2. Update the Apps list in developer mode and install **AI Assistant**. The module uses `requests`, `pypdf`, `openpyxl` and `defusedxml`. Amazon Bedrock additionally needs `boto3` with Converse support.
 3. Open **Settings → AI Assistant**. Choose a provider and enter a model identifier with tool-calling support. Save the settings.
 4. Open the wand and ask “How many contacts do we have?” Check the result against the same user's Contacts view with equivalent filters.
 
@@ -24,6 +26,7 @@ For a containerized installation, localhost refers to the Odoo container. Use a 
 ## Data and approvals
 
 - Internal users can use the assistant and see their own conversations. The chosen provider receives conversation content and requested tool results. Review which service may receive your data before enabling it.
+- The server extracts text from uploads. The provider receives extracted text from recent uploads, and their filenames and text are stored in the user's chat history. Original files are discarded after extraction. Deleting a conversation also removes its stored document text.
 - Screen sharing starts off. If enabled it shares the page title and a recognized record reference. Specify list filters in your request. The assistant does not infer a search domain from visible labels.
 - Business changes are disabled by default. Chat history, summaries and downloadable attachments are still stored. Enable **Allow changes after confirmation** only after testing permissions.
 - Creating records, scheduling activities, updates, translations, deletions and permitted workflow buttons require a separate **Execute** click. The panel shows the proposal, IDs and a sample of current values. Proposals expire after ten minutes and are scoped to user, company and conversation. Typing “yes” cannot execute a proposal.

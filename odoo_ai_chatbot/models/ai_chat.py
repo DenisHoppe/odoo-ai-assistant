@@ -64,7 +64,10 @@ class AIChatSession(models.Model):
     def _message_payload(self):
         self.ensure_one()
         return [
-            {'role': msg.role, 'content': msg.content}
+            {
+                'role': msg.role, 'content': msg.content,
+                'files': [document['name'] for document in msg._document_payload()],
+            }
             for msg in self.message_ids.sorted('create_date')
         ]
 
@@ -138,4 +141,15 @@ class AIChatMessage(models.Model):
         ('system', 'System')
     ], string="Role", required=True)
     content = fields.Html(string="Content", required=True)
+    documents = fields.Json(string="Extracted documents", copy=False)
     is_summarized = fields.Boolean(string="Is Summarized", default=False)
+
+    def _document_payload(self):
+        self.ensure_one()
+        if not isinstance(self.documents, list):
+            return []
+        return [
+            {'name': doc['name'][:180], 'text': doc['text']}
+            for doc in self.documents[:3]
+            if isinstance(doc, dict) and isinstance(doc.get('name'), str) and isinstance(doc.get('text'), str)
+        ]

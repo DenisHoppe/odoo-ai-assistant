@@ -33,11 +33,25 @@ const DEFAULTS = {
 const MIN_W = 328;
 const MIN_H = 380;
 const VIEWPORT_MARGIN = 24;
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+const UPLOAD_FORMAT = /\.(pdf|docx|xlsx|csv|txt|md)$/i;
+
+function readUpload(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ name: file.name, data: reader.result.split(",", 2)[1] });
+        reader.onerror = () => reject(new Error(_t("Could not read the file. Please select it again.")));
+        reader.readAsDataURL(file);
+    });
+}
 
 export class AIChatbot extends Component {
     setup() {
         this.orm = useService("orm");
         this.messagesContainer = signal.ref();
+        this.fileInput = signal.ref();
+        this.files = signal([]);
         this.inputValue = signal("");
         this.historyQuery = signal("");
         this.renameValue = signal("");
@@ -84,7 +98,7 @@ export class AIChatbot extends Component {
                     this.state.sessionId = latestSession.session_id;
                     this.state.pending = latestSession.pending || [];
                     if (latestSession.messages?.length) {
-                        this.state.messages = latestSession.messages.map((msg) => this._toMessage(msg.role, msg.content, true));
+                        this.state.messages = latestSession.messages.map((msg) => this._toMessage(msg.role, msg.content, true, msg.files));
                     }
                 }
             } catch (e) {
@@ -203,13 +217,14 @@ export class AIChatbot extends Component {
     }
 
     async selectSession(id) {
-        if (this.state.renamingId === id) return;      // a rename in progress owns the row
+        if (this.state.isLoading || this.state.renamingId === id) return;
         try {
             const data = await this.orm.call("ai.chat.session", "get_session_messages", [id]);
             if (!data?.session_id) return;
             this.state.sessionId = data.session_id;
             this.state.pending = data.pending || [];
-            this.state.messages = (data.messages || []).map((m) => this._toMessage(m.role, m.content, true));
+            this.state.messages = (data.messages || []).map((m) => this._toMessage(m.role, m.content, true, m.files));
+            this.files.set([]);
             this.state.error = null;
             this.state.historyOpen = false;
         } catch (e) {
@@ -373,14 +388,14 @@ export class AIChatbot extends Component {
      * reading textContent only, which never executes anything and never re-introduces the XSS.
      * Live messages are used verbatim: they are exactly what the user typed.
      */
-    _toMessage(role, content, fromHistory = false) {
+    _toMessage(role, content, fromHistory = false, files = []) {
         // Keep a stable root for Owl. Copy controls may wrap tables inside it,
         // but must never move a top-level node owned by the virtual DOM.
         if (role !== "user") return { role, content: markup(`<div>${content}</div>`) };
-        if (!fromHistory) return { role, content };
+        if (!fromHistory) return { role, content, files };
         const el = document.createElement("div");
         el.innerHTML = content ?? "";
-        return { role, content: (el.textContent || "").trim() };
+        return { role, content: (el.textContent || "").trim(), files };
     }
 
     /**
@@ -481,6 +496,7 @@ export class AIChatbot extends Component {
             // which is more useful than a wave and costs no round-trip.
             this.state.messages = [];
             this.state.pending = [];
+            this.files.set([]);
             this.state.error = null;
             this.state.settingsOpen = false;
             this.state.historyOpen = false;
@@ -518,31 +534,62 @@ export class AIChatbot extends Component {
         }
     }
 
-    async sendMessage() {
-        if (!this.inputValue().trim() || this.state.isLoading) return;
+    chooseFiles() {
+        this.fileInput()?.click();
+    }
 
-        const userMessage = this.inputValue();
-        this.state.messages.push(this._toMessage("user", userMessage));
-        this.inputValue.set("");
+    addFiles(event) {
+        const selected = [...event.target.files];
+        event.target.value = "";
+        if (!selected.length || this.state.isLoading) return;
+        const files = [...this.files(), ...selected];
+        if (files.length > 3) {
+            this.state.error = _t("Attach up to three files per message.");
+        } else if (files.some((file) => !UPLOAD_FORMAT.test(file.name))) {
+            this.state.error = _t("Supported formats are PDF, DOCX, XLSX, CSV, TXT and MD.");
+        } else if (files.some((file) => file.size > MAX_FILE_BYTES) ||
+                   files.reduce((total, file) => total + file.size, 0) > MAX_UPLOAD_BYTES) {
+            this.state.error = _t("Each file must be at most 8 MB, with 12 MB total per message.");
+        } else {
+            this.state.error = null;
+            this.files.set(files);
+        }
+    }
+
+    removeFile(index) {
+        this.files.set(this.files().filter((file, position) => position !== index));
+    }
+
+    async sendMessage() {
+        const selected = this.files();
+        const userMessage = this.inputValue().trim();
+        if (this.state.isLoading || (!userMessage && !selected.length)) return;
+        const displayMessage = userMessage || _t("Summarize the attached documents.");
+        const names = selected.map((file) => file.name);
+        this.state.messages.push(this._toMessage("user", displayMessage, false, names));
         this.state.isLoading = true;
         this.state.error = null;
 
         try {
+            const uploads = await Promise.all(selected.map(readUpload));
             const response = await this.orm.call("ai.chatbot.agent", "process_message", [
                 this.state.sessionId,
                 userMessage,
                 this._uiContext(),
+                uploads,
             ]);
             if (response?.session_id) {
                 this.state.sessionId = response.session_id;
             }
             this.state.pending = response.pending || [];
+            this.state.messages.at(-1).files = response.files || names;
             this.state.messages.push(this._toMessage("assistant", response.response));
+            this.files.set([]);
+            this.inputValue.set("");
         } catch (error) {
-            console.error("AI Assistant error:", error);
-            // Surfaced as a dedicated error row rather than a fake assistant reply — an error is
-            // not something the assistant said.
-            this.state.error = error.data?.message || _t("Request failed. Please try again.");
+            this.state.messages.pop();
+            this.state.error = error.data?.message || (error instanceof Error && !error.data && error.message)
+                || _t("Request failed. Please try again.");
         } finally {
             this.state.isLoading = false;
         }

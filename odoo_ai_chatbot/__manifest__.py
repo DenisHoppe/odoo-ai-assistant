@@ -1,6 +1,6 @@
 {
     'name': 'AI Assistant',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.1.0',
     'category': 'Productivity',
     'summary': 'In-app AI assistant that reads, totals and edits your Odoo data — on your own LLM, with a confirmation gate.',
     'description': """
@@ -33,7 +33,7 @@ Based on the original "AI Chatbot" by Tarang Kushwaha (LGPL-3).
     'author': 'NullNaveen',
     'website': 'https://github.com/DenisHoppe/odoo-ai-assistant',
     'external_dependencies': {
-        'python': ['requests'],
+        'python': ['requests', 'pypdf', 'openpyxl', 'defusedxml'],
     },
     'depends': ['base', 'web'],
     'data': [

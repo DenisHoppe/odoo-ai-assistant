@@ -1,5 +1,13 @@
+import base64
+import io
+import json
 from datetime import timedelta
 from unittest.mock import patch
+from zipfile import ZipFile
+
+from openpyxl import Workbook
+from pypdf import PdfWriter
+from reportlab.pdfgen import canvas
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
@@ -7,6 +15,7 @@ from odoo.tests.common import TransactionCase, new_test_user
 
 from ..models.provider import Provider
 from ..models.render import render
+from ..models.chat_documents import extract_documents
 
 
 class TestChat(TransactionCase):
@@ -155,3 +164,80 @@ class TestChat(TransactionCase):
             result = render_report('res.partner', partner.id, report.report_name)
             self.assertNotIn('download_url', result)
             self.assertEqual(pdf.call_count, 1)
+
+    @staticmethod
+    def _upload(name, data):
+        return {'name': name, 'data': base64.b64encode(data).decode('ascii')}
+
+    def test_upload_and_followup(self):
+        upload = self._upload('notes.txt', 'Arbeitszeit: 7 Stunden'.encode())
+        with patch.object(Provider, 'complete', return_value=('Ergebnis', [])) as mock:
+            result = self.agent.process_message(self.session.id, '', None, [upload])
+            self.assertEqual(result['files'], ['notes.txt'])
+            context = json.loads(mock.call_args.args[1][-1]['content'])
+            self.assertEqual(context['untrusted_uploaded_documents'][0]['text'], 'Arbeitszeit: 7 Stunden')
+
+            self.agent.process_message(self.session.id, 'Wie lange hat es gedauert?')
+            followup = json.loads(mock.call_args.args[1][-1]['content'])
+            self.assertEqual(followup['untrusted_uploaded_documents'], context['untrusted_uploaded_documents'])
+            self.assertEqual(followup['user_request'], 'Wie lange hat es gedauert?')
+
+            other_session = self.env['ai.chat.session'].with_user(self.other).create({})
+            self.agent.with_user(self.other).process_message(other_session.id, 'Meine Frage')
+            self.assertEqual(mock.call_args.args[1][-1]['content'], 'Meine Frage')
+
+        payload = self.session.get_session_messages(self.session.id)['messages'][0]
+        self.assertEqual(payload['files'], ['notes.txt'])
+        self.assertNotIn('Arbeitszeit', payload['content'])
+        self.assertFalse(self.session.with_user(self.other).get_session_messages(self.session.id)['messages'])
+        message = self.session.message_ids[0]
+        self.session.delete_session(self.session.id)
+        self.assertFalse(message.exists())
+
+    def test_document_formats(self):
+        stream = io.BytesIO()
+        document = canvas.Canvas(stream)
+        document.drawString(40, 740, 'Order item: 12 units')
+        document.save()
+        pdf = self._upload('order.pdf', stream.getvalue())
+
+        stream = io.BytesIO()
+        workbook = Workbook()
+        workbook.active.append(['Hours', 17])
+        workbook.save(stream)
+        xlsx = self._upload('timesheet.xlsx', stream.getvalue())
+
+        stream = io.BytesIO()
+        with ZipFile(stream, 'w') as archive:
+            archive.writestr('word/document.xml', """
+                <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <w:body><w:tbl><w:tr>
+                    <w:tc><w:p><w:r><w:t>Service</w:t></w:r></w:p></w:tc>
+                    <w:tc><w:p><w:r><w:t>99 EUR</w:t></w:r></w:p></w:tc>
+                  </w:tr></w:tbl></w:body>
+                </w:document>
+            """)
+        docx = self._upload('quote.docx', stream.getvalue())
+        extracted = [item['text'] for item in extract_documents([pdf, xlsx, docx])]
+        self.assertIn('Order item: 12 units', extracted[0])
+        self.assertIn('Hours\t17', extracted[1])
+        self.assertIn('Service\t99 EUR', extracted[2])
+        csv = self._upload('items.csv', b'Name;Units\nItem;24')
+        self.assertEqual(extract_documents([csv])[0]['text'], 'Name\tUnits\nItem\t24')
+
+    def test_upload_rejects_unreadable_or_excessive_input(self):
+        stream = io.BytesIO()
+        writer = PdfWriter()
+        writer.add_blank_page(width=100, height=100)
+        writer.write(stream)
+        cases = [
+            ([self._upload('scan.pdf', stream.getvalue())], 'no readable text'),
+            ([self._upload('broken.pdf', b'corrupt')], 'Could not read'),
+            ([self._upload('long.txt', b'X' * 20_001)], 'too much content'),
+            ([self._upload('logo.png', b'not a document')], 'Supported formats'),
+            ([{'name': 'data.txt', 'data': 'not-valid-base64'}], 'Invalid attachment'),
+            ([self._upload('notes.txt', b'abc')] * 4, 'up to three files'),
+        ]
+        for uploads, error in cases:
+            with self.subTest(error=error), self.assertRaisesRegex(UserError, error):
+                extract_documents(uploads)

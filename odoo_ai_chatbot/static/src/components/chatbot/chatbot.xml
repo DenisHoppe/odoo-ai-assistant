@@ -200,6 +200,12 @@
                                 <i data-icon="wand_stars" class="oi"/>
                             </div>
                             <div class="o_aichat_bubble">
+                                <ul t-if="msg.files?.length" class="o_aichat_message_files">
+                                    <li t-foreach="msg.files" t-as="file" t-key="file_index">
+                                        <i data-icon="attach_file" class="oi" aria-hidden="true"/>
+                                        <span t-out="file"/>
+                                    </li>
+                                </ul>
                                 <div class="o_aichat_prose"><t t-out="msg.content"/></div>
                                 <button t-if="msg.role === 'assistant'" class="o_aichat_msgcopy"
                                         title="Copy message" aria-label="Copy message"
@@ -230,7 +236,29 @@
                     </div>
                 </div>
 
+                <div t-if="this.files().length" class="o_aichat_uploads">
+                    <ul>
+                        <li t-foreach="this.files()" t-as="file" t-key="file_index">
+                            <span t-att-title="file.name" t-out="file.name"/>
+                            <button type="button" class="o_aichat_remove_file" title="Remove file"
+                                    aria-label="Remove file" t-att-disabled="this.state.isLoading"
+                                    t-on-click="() => this.removeFile(file_index)">
+                                <i data-icon="close" class="oi" aria-hidden="true"/>
+                            </button>
+                        </li>
+                    </ul>
+                    <small>Sending shares the extracted text with your AI provider.</small>
+                </div>
+
                 <div class="o_aichat_ask">
+                    <input type="file" class="d-none o_aichat_file_input" multiple="multiple"
+                           accept=".pdf,.docx,.xlsx,.csv,.txt,.md" t-ref="this.fileInput"
+                           t-on-change="this.addFiles"/>
+                    <button type="button" class="o_aichat_attach" title="Attach documents"
+                            aria-label="Attach documents" t-att-disabled="this.state.isLoading"
+                            t-on-click="this.chooseFiles">
+                        <i data-icon="attach_file" class="oi" aria-hidden="true"/>
+                    </button>
                     <textarea class="o_aichat_field"
                               placeholder="Ask about this database…"
                               t-model="this.inputValue"
@@ -241,7 +269,7 @@
                     <button class="o_aichat_send"
                             t-on-click="this.sendMessage"
                             aria-label="Send"
-                            t-att-disabled="this.state.isLoading || !this.inputValue().trim()">
+                            t-att-disabled="this.state.isLoading || (!this.inputValue().trim() &amp;&amp; !this.files().length)">
                         <span t-if="this.state.isLoading" class="o_aichat_send__spin" aria-hidden="true"/>
                         <i t-elif="this.isBubbleTheme" data-icon="send" class="oi" aria-hidden="true"/>
                         <span t-else="" class="o_aichat_send__key" aria-hidden="true">↵</span>
