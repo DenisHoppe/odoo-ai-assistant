@@ -105,6 +105,7 @@ class TestChat(TransactionCase):
                 elif kind == 'ollama':
                     call['function']['arguments'] = args
                 else:
+                    response['message'].update(content=None, annotations=[], audio=None, refusal=None)
                     response = {'choices': [response]}
                 history = [{'role': 'user', 'content': 'Count contacts'}]
                 provider = Provider(self.env)
@@ -115,6 +116,13 @@ class TestChat(TransactionCase):
                     self.assertNotIn('localhost', post.call_args.args[0])
                 provider.results(history, [('tool1', 'count_odoo_records', '2')])
                 self.assertEqual(len(history), 3)
+                if kind in ('openai', 'openai_compatible'):
+                    self.assertEqual(history[1], {
+                        'role': 'assistant', 'content': '', 'tool_calls': [call],
+                    })
+                    self.assertEqual(history[2], {
+                        'role': 'tool', 'content': '2', 'tool_call_id': 'tool1',
+                    })
 
     def test_activity_and_export(self):
         self.params.set_bool('odoo_ai_chatbot.ai_allow_changes', True)

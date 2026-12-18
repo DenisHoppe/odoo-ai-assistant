@@ -105,7 +105,15 @@ class Provider:
         else:
             url = 'https://api.openai.com/v1' if self.kind == 'openai' else self.url
             reply = self._post(url + '/chat/completions', payload, headers)['choices'][0]['message']
-        messages.append(reply)
+        if self.kind == 'ollama':
+            messages.append(reply)
+        else:
+            # Some gateways reject response-only fields such as annotations or refusal
+            # when the assistant turn is sent back in the next request.
+            turn = {'role': 'assistant', 'content': reply.get('content') or ''}
+            if reply.get('tool_calls'):
+                turn['tool_calls'] = reply['tool_calls']
+            messages.append(turn)
         calls = []
         for call in reply.get('tool_calls') or []:
             function = call['function']
