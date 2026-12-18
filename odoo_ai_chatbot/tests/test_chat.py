@@ -237,7 +237,8 @@ class TestChat(TransactionCase):
             ([self._upload('scan.pdf', stream.getvalue())], 'no readable text'),
             ([self._upload('broken.pdf', b'corrupt')], 'Could not read'),
             ([self._upload('long.txt', b'X' * 20_001)], 'too much content'),
-            ([self._upload('logo.png', b'not a document')], 'Supported formats'),
+            ([self._upload('logo.gif', b'not a document')], 'Supported formats'),
+            ([self._upload('broken.png', b'not an image')], 'valid still image'),
             ([{'name': 'data.txt', 'data': 'not-valid-base64'}], 'Invalid attachment'),
             ([self._upload('notes.txt', b'abc')] * 4, 'up to three files'),
         ]
@@ -272,3 +273,31 @@ class TestChat(TransactionCase):
             result = read_document(self._pdf_with_scan(include_text_page=True), '.pdf')
         self.assertIn('This paragraph already has a readable text layer.', result)
         self.assertIn('scanned content could not be read', result)
+
+    def test_image_ocr_rotates_jpeg_and_flattens_png(self):
+        pictures = []
+        with Image.new('RGB', (80, 40), 'white') as jpeg:
+            data = io.BytesIO()
+            exif = jpeg.getexif()
+            exif[274] = 6
+            jpeg.save(data, format='JPEG', exif=exif)
+            pictures.append((data.getvalue(), '.jpeg', (40, 80)))
+        with Image.new('RGBA', (80, 40), (0, 0, 0, 0)) as png:
+            data = io.BytesIO()
+            png.save(data, format='PNG')
+            pictures.append((data.getvalue(), '.png', (80, 40)))
+
+        with patch('odoo.addons.odoo_ai_chatbot.models.document_reader._ocr_engine') as ocr:
+            engine = ocr.return_value
+            engine.GetUTF8Text.return_value = 'Prüfnummer 24178'
+            for data, suffix, size in pictures:
+                with self.subTest(format=suffix):
+                    def check_image(image):
+                        self.assertEqual(image.size, size)
+                        self.assertEqual(image.mode, 'L')
+                        self.assertEqual(image.getpixel((0, 0)), 255)
+                    engine.SetImage.side_effect = check_image
+                    self.assertEqual(read_document(data, suffix), '[Image, OCR]\nPrüfnummer 24178')
+
+        with self.assertRaisesRegex(UserError, 'valid still image'):
+            extract_documents([self._upload('mislabeled.jpg', pictures[1][0])])

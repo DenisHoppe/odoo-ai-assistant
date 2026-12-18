@@ -4,7 +4,7 @@ The `20.0` branch contains the standalone `odoo_ai_chatbot` add-on. The original
 
 Open the wand in the top navigation to ask about contacts, records or totals. The assistant uses Odoo's ORM with the current user's permissions. It can read chatter and activities with `mail`, check availability with `stock`, and work with other installed business apps. It can also generate CSV files and PDFs for available reports.
 
-Use the paperclip to attach PDFs, Word documents (.docx), Excel workbooks (.xlsx), CSV, UTF-8 text or Markdown. Attach up to three files per message, with 8 MB per file and 12 MB combined. Ask a question with the upload or send the files to request a summary. With OCR installed, the server recognizes German and English on scanned pages. Split PDFs that need OCR on more than 20 pages into excerpts.
+Use the paperclip to attach PDFs, Word documents (.docx), Excel workbooks (.xlsx), CSV, UTF-8 text, Markdown, JPG, JPEG or PNG. Attach up to three files per message, with 8 MB per file and 12 MB combined. Ask a question with the upload or send the files to request a summary. With OCR installed, the server recognizes German and English on scanned PDF pages and document photos. Split PDFs that need OCR on more than 20 pages into excerpts.
 
 ## Install
 
@@ -32,13 +32,13 @@ For a containerized installation, localhost refers to the Odoo container. Use a 
 - Creating records, scheduling activities, updates, translations, deletions and permitted workflow buttons require a separate **Execute** click. The panel shows the proposal, IDs and a sample of current values. Proposals expire after ten minutes and are scoped to user, company and conversation. Typing “yes” cannot execute a proposal.
 - Workflows requiring additional wizard input must be completed in the original Odoo form. A proposal captures record IDs. Field values may change before approval.
 
-## Optional OCR for scanned PDFs
+## Optional OCR for scans and document photos
 
 Install the packages listed in `odoo_ai_chatbot/requirements-ocr.txt` for the Python version and platform running Odoo. Install the German (`deu.traineddata`) and English (`eng.traineddata`) models from [Tesseract tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) and set `TESSDATA_PREFIX` to their directory.
 
 For Docker deployments with a persistent read-only add-ons mount, place the optional packages in `.odoo_ai_chatbot_ocr/python` and the language models in `.odoo_ai_chatbot_ocr/tessdata`. Put `.odoo_ai_chatbot_ocr` alongside the `odoo_ai_chatbot` folder. This also works without setting `TESSDATA_PREFIX`. Keep the runtime owned and managed by the deployment operator.
 
-OCR runs inside the existing document reader with a page limit and a processing timeout. The PDF and its page images stay on the Odoo server. The configured AI provider receives the extracted text. Digital pages use their existing text when it is readable.
+OCR runs inside the existing document reader with a page limit and a processing timeout. Still images up to 50 megapixels are supported. Photo orientation is taken from the image metadata when available. The uploaded files and page images stay on the Odoo server. The configured AI provider receives the extracted text. Digital PDF pages use their existing text when it is readable.
 
 ## Tests
 

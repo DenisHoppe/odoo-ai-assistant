@@ -960,8 +960,10 @@ msgstr "Ungültiger Anhang. Bitte wählen Sie die Datei erneut aus."
 #. odoo-javascript
 #: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
 #: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.js:0
-msgid "Supported formats are PDF, DOCX, XLSX, CSV, TXT and MD."
-msgstr "Unterstützte Formate sind PDF, DOCX, XLSX, CSV, TXT und MD."
+msgid ""
+"Supported formats are PDF, DOCX, XLSX, CSV, TXT, MD, JPG, JPEG and PNG."
+msgstr ""
+"Unterstützte Formate sind PDF, DOCX, XLSX, CSV, TXT, MD, JPG, JPEG und PNG."
 
 #. module: odoo_ai_chatbot
 #. odoo-python
@@ -988,8 +990,12 @@ msgstr "%s enthält keinen lesbaren Text. Versuchen Sie es mit einem besser lesb
 #. module: odoo_ai_chatbot
 #. odoo-python
 #: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
-msgid "OCR is unavailable for %s. Contact your administrator or upload a PDF with a text layer."
-msgstr "Für %s ist keine Texterkennung verfügbar. Wenden Sie sich an Ihre Administration oder laden Sie eine PDF mit Textschicht hoch."
+msgid ""
+"OCR is unavailable for %s. Contact your administrator or upload a document "
+"with readable text."
+msgstr ""
+"Für %s ist keine Texterkennung verfügbar. Wenden Sie sich an Ihre "
+"Administration oder laden Sie ein Dokument mit lesbarem Text hoch."
 
 #. module: odoo_ai_chatbot
 #. odoo-python
@@ -1047,3 +1053,21 @@ msgstr "Beim Senden erhält Ihr KI-Anbieter den ausgelesenen Text."
 #: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.xml:0
 msgid "Attach documents"
 msgstr "Dokumente anhängen"
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid ""
+"%s is too large to read. Try a smaller image or crop it to the document."
+msgstr ""
+"%s ist zu groß. Verwenden Sie ein kleineres Bild oder schneiden Sie es auf "
+"das Dokument zu."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid ""
+"Could not read %s. Upload a valid still image in JPG, JPEG or PNG format."
+msgstr ""
+"%s konnte nicht gelesen werden. Laden Sie ein gültiges Einzelbild im Format "
+"JPG, JPEG oder PNG hoch."

@@ -35,7 +35,7 @@ const MIN_H = 380;
 const VIEWPORT_MARGIN = 24;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
-const UPLOAD_FORMAT = /\.(pdf|docx|xlsx|csv|txt|md)$/i;
+const UPLOAD_FORMAT = /\.(pdf|docx|xlsx|csv|txt|md|jpe?g|png)$/i;
 
 function readUpload(file) {
     return new Promise((resolve, reject) => {
@@ -546,7 +546,7 @@ export class AIChatbot extends Component {
         if (files.length > 3) {
             this.state.error = _t("Attach up to three files per message.");
         } else if (files.some((file) => !UPLOAD_FORMAT.test(file.name))) {
-            this.state.error = _t("Supported formats are PDF, DOCX, XLSX, CSV, TXT and MD.");
+            this.state.error = _t("Supported formats are PDF, DOCX, XLSX, CSV, TXT, MD, JPG, JPEG and PNG.");
         } else if (files.some((file) => file.size > MAX_FILE_BYTES) ||
                    files.reduce((total, file) => total + file.size, 0) > MAX_UPLOAD_BYTES) {
             this.state.error = _t("Each file must be at most 8 MB, with 12 MB total per message.");

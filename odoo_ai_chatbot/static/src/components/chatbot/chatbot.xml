@@ -252,7 +252,7 @@
 
                 <div class="o_aichat_ask">
                     <input type="file" class="d-none o_aichat_file_input" multiple="multiple"
-                           accept=".pdf,.docx,.xlsx,.csv,.txt,.md" t-ref="this.fileInput"
+                           accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.jpg,.jpeg,.png,image/jpeg,image/png" t-ref="this.fileInput"
                            t-on-change="this.addFiles"/>
                     <button type="button" class="o_aichat_attach" title="Attach documents"
                             aria-label="Attach documents" t-att-disabled="this.state.isLoading"

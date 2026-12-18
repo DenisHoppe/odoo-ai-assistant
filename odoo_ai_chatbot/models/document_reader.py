@@ -14,6 +14,8 @@ from zipfile import ZipFile
 
 MAX_TEXT = 20_000
 MAX_OCR_PAGES = 20
+MAX_IMAGE_PIXELS = 50_000_000
+IMAGE_FORMATS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG'}
 OCR_RUNTIME = Path(__file__).resolve().parents[2] / '.odoo_ai_chatbot_ocr'
 WORD = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 CONTROL_CHARACTERS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
@@ -55,19 +57,26 @@ def _has_scan_image(page):
     return False
 
 
+def _ocr_engine(stack):
+    packages = OCR_RUNTIME / 'python'
+    if packages.is_dir():
+        sys.path.append(str(packages))
+    os.environ['OMP_THREAD_LIMIT'] = '1'
+    models = os.environ.get('TESSDATA_PREFIX') or str(OCR_RUNTIME / 'tessdata')
+    try:
+        from tesserocr import PyTessBaseAPI
+
+        return stack.enter_context(PyTessBaseAPI(path=models, lang='deu+eng'))
+    except (ImportError, OSError, RuntimeError) as error:
+        raise OcrUnavailable from error
+
+
 class PdfOcr:
     def __init__(self, data, stack):
-        packages = OCR_RUNTIME / 'python'
-        if packages.is_dir():
-            sys.path.append(str(packages))
-        os.environ['OMP_THREAD_LIMIT'] = '1'
-        models = os.environ.get('TESSDATA_PREFIX') or str(OCR_RUNTIME / 'tessdata')
+        self.engine = _ocr_engine(stack)
         try:
             import pypdfium2
-            from tesserocr import PyTessBaseAPI
-
-            self.engine = stack.enter_context(PyTessBaseAPI(path=models, lang='deu+eng'))
-        except (ImportError, OSError, RuntimeError) as error:
+        except (ImportError, OSError) as error:
             raise OcrUnavailable from error
         self.document = stack.enter_context(closing(pypdfium2.PdfDocument(data)))
 
@@ -127,6 +136,34 @@ def _pdf(data):
         raise OcrUnavailable
     if not has_text:
         raise EOFError
+
+
+def _image(data, suffix):
+    from PIL import Image, ImageOps
+
+    with ExitStack() as stack:
+        try:
+            source = stack.enter_context(Image.open(io.BytesIO(data), formats=[IMAGE_FORMATS[suffix]]))
+        except Image.DecompressionBombError as error:
+            raise DocumentLimit from error
+        if source.width * source.height > MAX_IMAGE_PIXELS:
+            raise DocumentLimit
+        if getattr(source, 'n_frames', 1) != 1:
+            raise ValueError
+        # Resize before rotating or flattening to bound peak memory for large photos.
+        source.thumbnail((3200, 3200), Image.Resampling.LANCZOS)
+        oriented = stack.enter_context(ImageOps.exif_transpose(source))
+        if 'A' in oriented.getbands() or 'transparency' in oriented.info:
+            rgba = stack.enter_context(oriented.convert('RGBA'))
+            background = stack.enter_context(Image.new('RGBA', rgba.size, 'white'))
+            background.alpha_composite(rgba)
+            oriented = background
+        grayscale = stack.enter_context(oriented.convert('L'))
+        engine = _ocr_engine(stack)
+        engine.SetImage(grayscale)
+        text = engine.GetUTF8Text().strip()
+        if text:
+            yield f'[Image, OCR]\n{text}'
 
 
 def _validate_office(data):
@@ -202,7 +239,13 @@ def read_document(data, suffix):
     if suffix in ('.docx', '.xlsx'):
         _validate_office(data)
     readers = {'.pdf': _pdf, '.docx': _docx, '.xlsx': _xlsx}
-    text = _bounded(readers[suffix](data) if suffix in readers else _text(data, suffix))
+    if suffix in IMAGE_FORMATS:
+        lines = _image(data, suffix)
+    elif suffix in readers:
+        lines = readers[suffix](data)
+    else:
+        lines = _text(data, suffix)
+    text = _bounded(lines)
     if not text:
         raise EOFError
     return text

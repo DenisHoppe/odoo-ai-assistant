@@ -10,12 +10,14 @@ from pathlib import Path, PureWindowsPath
 from odoo import _
 from odoo.exceptions import UserError
 
+from .document_reader import IMAGE_FORMATS
+
 
 MAX_FILES = 3
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_UPLOAD_TEXT = 24_000
-FORMATS = {'.pdf', '.docx', '.xlsx', '.csv', '.txt', '.md'}
+FORMATS = {'.pdf', '.docx', '.xlsx', '.csv', '.txt', '.md'} | IMAGE_FORMATS.keys()
 READER = Path(__file__).with_name('document_reader.py')
 
 
@@ -33,7 +35,7 @@ def extract_documents(uploads):
         name = ''.join(char for char in name if not unicodedata.category(char).startswith('C')).strip()
         suffix = Path(name).suffix.lower()
         if suffix not in FORMATS:
-            raise UserError(_("Supported formats are PDF, DOCX, XLSX, CSV, TXT and MD."))
+            raise UserError(_("Supported formats are PDF, DOCX, XLSX, CSV, TXT, MD, JPG, JPEG and PNG."))
         encoded = upload.get('data')
         if not isinstance(encoded, str) or not encoded:
             raise UserError(_("Invalid attachment. Please select the file again."))
@@ -66,10 +68,14 @@ def extract_documents(uploads):
         if result.returncode == 3:
             raise UserError(_("%s contains no readable text. Try a clearer scan.", name))
         if result.returncode == 4:
-            raise UserError(_("OCR is unavailable for %s. Contact your administrator or upload a PDF with a text layer.", name))
+            raise UserError(_("OCR is unavailable for %s. Contact your administrator or upload a document with readable text.", name))
         if result.returncode == 2:
+            if suffix in IMAGE_FORMATS:
+                raise UserError(_("%s is too large to read. Try a smaller image or crop it to the document.", name))
             raise UserError(_("%s has too much content. Upload an excerpt.", name))
         if result.returncode:
+            if suffix in IMAGE_FORMATS:
+                raise UserError(_("Could not read %s. Upload a valid still image in JPG, JPEG or PNG format.", name))
             raise UserError(_("Could not read %s. Check its format and remove any password protection.", name))
         text = result.stdout.decode('utf-8')
         total_text += len(text)
