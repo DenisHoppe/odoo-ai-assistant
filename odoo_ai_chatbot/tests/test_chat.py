@@ -6,7 +6,9 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from openpyxl import Workbook
+from PIL import Image
 from pypdf import PdfWriter
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from odoo import fields
@@ -16,6 +18,7 @@ from odoo.tests.common import TransactionCase, new_test_user
 from ..models.provider import Provider
 from ..models.render import render
 from ..models.chat_documents import extract_documents
+from ..models.document_reader import OcrUnavailable, read_document
 
 
 class TestChat(TransactionCase):
@@ -241,3 +244,31 @@ class TestChat(TransactionCase):
         for uploads, error in cases:
             with self.subTest(error=error), self.assertRaisesRegex(UserError, error):
                 extract_documents(uploads)
+
+    @staticmethod
+    def _pdf_with_scan(include_text_page=False):
+        stream = io.BytesIO()
+        document = canvas.Canvas(stream)
+        if include_text_page:
+            document.drawString(40, 740, 'This paragraph already has a readable text layer.')
+            document.showPage()
+        # A large bitmap plus a native page number is a common mixed page.
+        with Image.new('L', (800, 900), color='white') as image:
+            document.drawImage(ImageReader(image), 40, 120, width=500, height=550)
+        document.drawString(40, 75, 'Page 2')
+        document.save()
+        return stream.getvalue()
+
+    def test_pdf_ocr_only_for_scan_pages(self):
+        with patch('odoo.addons.odoo_ai_chatbot.models.document_reader.PdfOcr') as ocr:
+            ocr.return_value.page_text.return_value = 'Prüfnummer 83651'
+            result = read_document(self._pdf_with_scan(include_text_page=True), '.pdf')
+        self.assertIn('[Page 1]\nThis paragraph already has a readable text layer.', result)
+        self.assertIn('[Page 2, OCR]\nPrüfnummer 83651', result)
+        ocr.return_value.page_text.assert_called_once_with(1)
+
+    def test_pdf_ocr_unavailable_preserves_readable_pages(self):
+        with patch('odoo.addons.odoo_ai_chatbot.models.document_reader.PdfOcr', side_effect=OcrUnavailable):
+            result = read_document(self._pdf_with_scan(include_text_page=True), '.pdf')
+        self.assertIn('This paragraph already has a readable text layer.', result)
+        self.assertIn('scanned content could not be read', result)

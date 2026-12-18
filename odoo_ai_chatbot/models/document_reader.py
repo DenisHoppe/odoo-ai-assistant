@@ -2,19 +2,28 @@
 
 import csv
 import io
+import os
 import re
 import resource
 import sys
+from contextlib import ExitStack, closing
 from itertools import islice
+from pathlib import Path
 from zipfile import ZipFile
 
 
 MAX_TEXT = 20_000
+MAX_OCR_PAGES = 20
+OCR_RUNTIME = Path(__file__).resolve().parents[2] / '.odoo_ai_chatbot_ocr'
 WORD = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 CONTROL_CHARACTERS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
 
 
 class DocumentLimit(Exception):
+    pass
+
+
+class OcrUnavailable(Exception):
     pass
 
 
@@ -32,6 +41,46 @@ def _bounded(lines):
     return '\n'.join(output)
 
 
+def _has_scan_image(page):
+    """Look for a large image behind a sparse text layer such as a stamped page number."""
+    resources = page.get('/Resources')
+    objects = resources.get_object().get('/XObject') if resources else None
+    if not objects:
+        return False
+    for reference in objects.get_object().values():
+        image = reference.get_object()
+        if (image.get('/Subtype') == '/Image'
+                and image.get('/Width', 0) >= 600 and image.get('/Height', 0) >= 600):
+            return True
+    return False
+
+
+class PdfOcr:
+    def __init__(self, data, stack):
+        packages = OCR_RUNTIME / 'python'
+        if packages.is_dir():
+            sys.path.append(str(packages))
+        os.environ['OMP_THREAD_LIMIT'] = '1'
+        models = os.environ.get('TESSDATA_PREFIX') or str(OCR_RUNTIME / 'tessdata')
+        try:
+            import pypdfium2
+            from tesserocr import PyTessBaseAPI
+
+            self.engine = stack.enter_context(PyTessBaseAPI(path=models, lang='deu+eng'))
+        except (ImportError, OSError, RuntimeError) as error:
+            raise OcrUnavailable from error
+        self.document = stack.enter_context(closing(pypdfium2.PdfDocument(data)))
+
+    def page_text(self, index):
+        with closing(self.document[index]) as page:
+            scale = min(240 / 72, 3000 / max(page.get_size()))
+            with closing(page.render(scale=scale, grayscale=True, limit_image_cache=True)) as bitmap:
+                with bitmap.to_pil() as image:
+                    self.engine.SetImage(image)
+                    self.engine.SetSourceResolution(round(scale * 72))
+                    return self.engine.GetUTF8Text().strip()
+
+
 def _pdf(data):
     from pypdf import PdfReader
 
@@ -41,11 +90,41 @@ def _pdf(data):
     if len(reader.pages) > 80:
         raise DocumentLimit
     has_text = False
-    for number, page in enumerate(reader.pages, 1):
-        text = (page.extract_text() or '').strip()
-        if text:
-            has_text = True
-        yield f'[Page {number}]\n{text}' if text else f'[Page {number}: no readable text]'
+    missing_ocr = False
+    attempted = 0
+    ocr = None
+    with ExitStack() as stack:
+        for number, page in enumerate(reader.pages, 1):
+            text = (page.extract_text() or '').strip()
+            label = f'Page {number}'
+            text_characters = sum(char.isalnum() for char in text)
+            needs_ocr = page.get('/Contents') and (
+                not text_characters or (text_characters < 24 and _has_scan_image(page))
+            )
+            if needs_ocr and not missing_ocr:
+                attempted += 1
+                if attempted > MAX_OCR_PAGES:
+                    raise DocumentLimit
+                try:
+                    if ocr is None:
+                        ocr = PdfOcr(data, stack)
+                    recognized = ocr.page_text(number - 1)
+                    if sum(char.isalnum() for char in recognized) > text_characters:
+                        text = recognized
+                        label += ', OCR'
+                except OcrUnavailable:
+                    missing_ocr = True
+            if text:
+                has_text = True
+                yield f'[{label}]\n{text}'
+                if needs_ocr and missing_ocr:
+                    yield f'[{label}: scanned content could not be read because OCR is unavailable]'
+            elif needs_ocr and missing_ocr:
+                yield f'[{label}: OCR unavailable]'
+            else:
+                yield f'[{label}: no readable text]'
+    if not has_text and missing_ocr:
+        raise OcrUnavailable
     if not has_text:
         raise EOFError
 
@@ -130,7 +209,8 @@ def read_document(data, suffix):
 
 
 if __name__ == '__main__':
-    resource.setrlimit(resource.RLIMIT_CPU, (8, 8))
+    cpu_budget = 38 if sys.argv[1] == '.pdf' else 8
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu_budget, cpu_budget))
     if sys.platform == 'linux':
         resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024,) * 2)
     try:
@@ -139,5 +219,7 @@ if __name__ == '__main__':
         sys.exit(2)
     except EOFError:
         sys.exit(3)
+    except OcrUnavailable:
+        sys.exit(4)
     except Exception:
         sys.exit(1)

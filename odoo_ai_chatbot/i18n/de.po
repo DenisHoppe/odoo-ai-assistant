@@ -982,12 +982,14 @@ msgstr ""
 #. module: odoo_ai_chatbot
 #. odoo-python
 #: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
-msgid ""
-"%s contains no readable text. For scanned PDFs, upload a version with OCR "
-"text."
-msgstr ""
-"%s enthält keinen lesbaren Text. Laden Sie bei gescannten PDFs eine Version "
-"mit OCR-Text hoch."
+msgid "%s contains no readable text. Try a clearer scan."
+msgstr "%s enthält keinen lesbaren Text. Versuchen Sie es mit einem besser lesbaren Scan."
+
+#. module: odoo_ai_chatbot
+#. odoo-python
+#: code:addons/odoo_ai_chatbot/models/chat_documents.py:0
+msgid "OCR is unavailable for %s. Contact your administrator or upload a PDF with a text layer."
+msgstr "Für %s ist keine Texterkennung verfügbar. Wenden Sie sich an Ihre Administration oder laden Sie eine PDF mit Textschicht hoch."
 
 #. module: odoo_ai_chatbot
 #. odoo-python

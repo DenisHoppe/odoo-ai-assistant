@@ -1,7 +1,9 @@
 import base64
 import binascii
+import os
 import subprocess
 import sys
+import time
 import unicodedata
 from pathlib import Path, PureWindowsPath
 
@@ -48,15 +50,23 @@ def extract_documents(uploads):
 
     documents = []
     total_text = 0
+    deadline = time.monotonic() + 45
+    reader_env = {key: os.environ[key] for key in ('PYTHONPATH', 'TESSDATA_PREFIX', 'LANG') if key in os.environ}
     for name, suffix, data in inputs:
+        timeout = min(42 if suffix == '.pdf' else 12, deadline - time.monotonic())
+        if timeout <= 0:
+            raise UserError(_("Reading %s took too long. Try a smaller document.", name))
         try:
             result = subprocess.run(
-                [sys.executable, str(READER), suffix], input=data, capture_output=True, timeout=12,
+                [sys.executable, str(READER), suffix], input=data, capture_output=True,
+                timeout=timeout, env=reader_env,
             )
         except subprocess.TimeoutExpired:
             raise UserError(_("Reading %s took too long. Try a smaller document.", name)) from None
         if result.returncode == 3:
-            raise UserError(_("%s contains no readable text. For scanned PDFs, upload a version with OCR text.", name))
+            raise UserError(_("%s contains no readable text. Try a clearer scan.", name))
+        if result.returncode == 4:
+            raise UserError(_("OCR is unavailable for %s. Contact your administrator or upload a PDF with a text layer.", name))
         if result.returncode == 2:
             raise UserError(_("%s has too much content. Upload an excerpt.", name))
         if result.returncode:
