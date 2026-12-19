@@ -1,6 +1,8 @@
 from odoo import models, fields
 
 SYSTEM_PROMPT_PARAM = 'odoo_ai_chatbot.ai_system_prompt'
+HEADER_ICON_COLOR_PARAM = 'odoo_ai_chatbot.header_icon_color'
+HEADER_ICON_COLORS = [('theme', 'Theme color'), ('white', 'White'), ('dark', 'Dark')]
 
 
 class ResConfigSettings(models.TransientModel):
@@ -41,6 +43,11 @@ class ResConfigSettings(models.TransientModel):
         "Allow changes after confirmation", default=False,
         config_parameter="odoo_ai_chatbot.ai_allow_changes",
         groups="base.group_system",
+    )
+
+    ai_header_icon_color = fields.Selection(
+        HEADER_ICON_COLORS, string="Header icon color", default='theme',
+        config_parameter=HEADER_ICON_COLOR_PARAM, groups='base.group_system',
     )
 
     def get_values(self):

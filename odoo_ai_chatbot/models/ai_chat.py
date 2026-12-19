@@ -2,6 +2,8 @@ import re
 
 from odoo import _, models, fields, api
 
+from .res_config_settings import HEADER_ICON_COLOR_PARAM, HEADER_ICON_COLORS
+
 TITLE_MAX = 48
 LEGACY_NAME_RE = re.compile(r"^Chat Session - ")
 
@@ -51,11 +53,16 @@ class AIChatSession(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def get_current_session(self):
+        icon_color = self.env['ir.config_parameter'].sudo().get_str(HEADER_ICON_COLOR_PARAM)
+        if icon_color not in dict(HEADER_ICON_COLORS):
+            icon_color = 'theme'
         session = self.search([('user_id', '=', self.env.uid)], limit=1, order='create_date desc, id desc')
-        if session:
-            return {'session_id': session.id, 'messages': session._message_payload(),
-                    'pending': session._pending_payload()}
-        return {'session_id': False, 'messages': []}
+        return {
+            'session_id': session.id,
+            'messages': session._message_payload() if session else [],
+            'pending': session._pending_payload() if session else [],
+            'header_icon_color': icon_color,
+        }
 
     def _pending_payload(self):
         self.ensure_one()

@@ -139,6 +139,9 @@ Open **Settings → AI Assistant**, choose a provider and enter a model that sup
 Open the assistant from the **wand icon** in the systray. Administrators can also open the
 **AI Chatbot** app tile to see the sessions available to them.
 
+Set **Header icon color** in **Settings → AI Assistant → Appearance** to use the theme color,
+white or dark. Save and reload Odoo to apply the database-wide setting.
+
 > The OpenAI-compatible provider appends `/chat/completions` to the base URL. For Ollama, enter the
 > server URL and make sure it is reachable from Odoo. In Docker, `localhost` refers to the Odoo container.
 

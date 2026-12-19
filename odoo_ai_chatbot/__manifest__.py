@@ -1,6 +1,6 @@
 {
     'name': 'AI Assistant',
-    'version': '20.0.1.3.2',
+    'version': '20.0.1.4.0',
     'category': 'Productivity',
     'summary': 'In-app AI assistant that reads, totals and edits your Odoo data — on your own LLM, with a confirmation gate.',
     'description': """

@@ -69,6 +69,22 @@ class TestChat(TransactionCase):
         with self.assertRaises(UserError):
             self.actions.decide(self.session.id, action, True)
 
+    def test_header_icon_color_for_existing_and_new_sessions(self):
+        sessions = self.env['ai.chat.session'].with_user(self.other)
+        parameter = 'odoo_ai_chatbot.header_icon_color'
+        self.params.set_str(parameter, 'theme')
+        initial = sessions.get_current_session()
+        self.assertFalse(initial['session_id'])
+        self.assertEqual(initial['header_icon_color'], 'theme')
+
+        self.env['res.config.settings'].create({'ai_header_icon_color': 'white'}).set_values()
+        self.assertEqual(self.params.get_str(parameter), 'white')
+        self.assertEqual(sessions.get_current_session()['header_icon_color'], 'white')
+        self.assertEqual(self.session.get_current_session()['header_icon_color'], 'white')
+
+        self.params.set_str(parameter, 'invalid')
+        self.assertEqual(sessions.get_current_session()['header_icon_color'], 'theme')
+
     def test_decline_expiry_and_readonly(self):
         self.params.set_bool('odoo_ai_chatbot.ai_allow_changes', True)
         partner = self.env['res.partner'].create({'name': 'Original'})

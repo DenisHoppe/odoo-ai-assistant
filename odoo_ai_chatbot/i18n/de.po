@@ -194,6 +194,7 @@ msgstr "Anthropic (Claude)"
 #. module: odoo_ai_chatbot
 #. odoo-javascript
 #: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.xml:0
+#: model_terms:ir.ui.view,arch_db:odoo_ai_chatbot.res_config_settings_view_form
 msgid "Appearance"
 msgstr "Darstellung"
 
@@ -370,6 +371,7 @@ msgstr "Erstellt am"
 #. module: odoo_ai_chatbot
 #. odoo-javascript
 #: code:addons/odoo_ai_chatbot/static/src/components/chatbot/chatbot.xml:0
+#: model:ir.model.fields.selection,name:odoo_ai_chatbot.selection__res_config_settings__ai_header_icon_color__dark
 msgid "Dark"
 msgstr "Dunkel"
 
@@ -1071,3 +1073,28 @@ msgid ""
 msgstr ""
 "%s konnte nicht gelesen werden. Laden Sie ein gültiges Einzelbild im Format "
 "JPG, JPEG oder PNG hoch."
+
+#. module: odoo_ai_chatbot
+#: model:ir.model.fields,field_description:odoo_ai_chatbot.field_res_config_settings__ai_header_icon_color
+#: model_terms:ir.ui.view,arch_db:odoo_ai_chatbot.res_config_settings_view_form
+msgid "Header icon color"
+msgstr "Symbolfarbe in der Kopfleiste"
+
+#. module: odoo_ai_chatbot
+#: model:ir.model.fields.selection,name:odoo_ai_chatbot.selection__res_config_settings__ai_header_icon_color__theme
+msgid "Theme color"
+msgstr "Farbe des Themes"
+
+#. module: odoo_ai_chatbot
+#: model:ir.model.fields.selection,name:odoo_ai_chatbot.selection__res_config_settings__ai_header_icon_color__white
+msgid "White"
+msgstr "Weiß"
+
+#. module: odoo_ai_chatbot
+#: model_terms:ir.ui.view,arch_db:odoo_ai_chatbot.res_config_settings_view_form
+msgid ""
+"Use the theme color, or choose white for a dark header and dark for a light "
+"header. Reload Odoo after saving."
+msgstr ""
+"Verwenden Sie die Farbe des Themes, Weiß für eine dunkle Kopfleiste oder "
+"Dunkel für eine helle Kopfleiste. Laden Sie Odoo nach dem Speichern neu."

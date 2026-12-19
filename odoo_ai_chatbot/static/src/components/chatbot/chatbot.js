@@ -69,6 +69,7 @@ export class AIChatbot extends Component {
             historyLoading: false,
             renamingId: null,
             error: null,
+            headerIconColor: "theme",
             // appearance / layout, all persisted
             theme: prefs.theme,
             dark: prefs.dark,
@@ -94,6 +95,7 @@ export class AIChatbot extends Component {
         onWillStart(async () => {
             try {
                 const latestSession = await this.orm.call("ai.chat.session", "get_current_session", []);
+                this.state.headerIconColor = latestSession?.header_icon_color || "theme";
                 if (latestSession && latestSession.session_id) {
                     this.state.sessionId = latestSession.session_id;
                     this.state.pending = latestSession.pending || [];

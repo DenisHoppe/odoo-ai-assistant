@@ -137,7 +137,7 @@
         width: 32px; height: 32px;
         padding: 0; border: 0; border-radius: 6px;
         background: transparent;
-        color: #fff;
+        color: var(--NavBar-entry-color, #{$o-navbar-entry-color});
         opacity: .85;
         cursor: pointer;
         transition: opacity .12s linear, background-color .12s linear;
@@ -146,6 +146,8 @@
         &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; opacity: 1; }
         &:active        { background: rgba(127,127,127,.26); }
         &.is-open       { opacity: 1; background: rgba(127,127,127,.22); }
+        &[data-aic-icon-color="white"] { color: #fff; }
+        &[data-aic-icon-color="dark"] { color: #212529; }
     }
     .o_aichat_wand { font-size: 16px; line-height: 1; }
     .o_aichat_trigger:hover .o_aichat_wand { animation: aicSpin 1.6s linear infinite; }

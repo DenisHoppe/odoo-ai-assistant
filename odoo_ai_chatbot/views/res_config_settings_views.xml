@@ -7,6 +7,12 @@
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
                 <app data-string="AI Assistant" string="AI Assistant" name="odoo_ai_chatbot" groups="base.group_system">
+                    <block title="Appearance" name="ai_appearance">
+                        <setting id="ai_header_icon_color_setting" string="Header icon color"
+                                 help="Use the theme color, or choose white for a dark header and dark for a light header. Reload Odoo after saving.">
+                            <field name="ai_header_icon_color"/>
+                        </setting>
+                    </block>
                     <block title="AI Provider" name="ai_provider_setting_container">
                         <setting string="Provider" help="Which AI backend the assistant talks to.">
                             <field name="ai_provider" widget="radio"/>
