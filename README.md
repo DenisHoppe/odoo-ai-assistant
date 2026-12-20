@@ -19,6 +19,8 @@ plain language — and with your confirmation it creates records, edits them, an
 actions. Always as the logged-in user, always within Odoo's access rights. This branch targets
 Odoo 20 Community and includes a German interface.
 
+[Changelog](CHANGELOG.md)
+
 ## Highlights
 
 - **Answers from your data** — "How many contacts do we have?", "Show the 5 most recent sale orders."
